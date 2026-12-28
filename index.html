@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بوابة نقل الطلاب | تطبيق الحجز</title>
+    <title>لوحة الإدارة والمشرفين | منظومة نقل الطلاب</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,302 +14,277 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
         body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; }
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex items-center justify-center sm:py-6">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- Toast Notification Banner -->
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white px-5 py-3.5 shadow-md flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-xl"><i class="fa-solid fa-shield-halved text-lg"></i></div>
+            <div>
+                <h1 class="font-bold text-base">تطبيق الإدارة والمشرفين</h1>
+                <p class="text-[11px] text-slate-400">مربوط لايف بقاعدة بيانات Firebase</p>
+            </div>
+        </div>
+        <button id="btn-logout-header" onclick="logoutAdmin()" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold transition">
+            خروج <i class="fa-solid fa-right-from-bracket mr-1"></i>
+        </button>
+    </header>
+
+    <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Mobile App Container -->
-    <div class="w-full max-w-[430px] bg-slate-50 sm:rounded-[2.5rem] sm:shadow-2xl sm:border sm:border-slate-300 overflow-hidden flex flex-col h-screen sm:h-[780px] relative">
-        
-        <!-- Top Status Bar (Visual) -->
-        <div class="bg-indigo-700 text-white px-5 pt-3 pb-2 flex justify-between items-center text-xs shrink-0">
-            <span id="live-system-clock" class="font-mono font-bold text-amber-200">--:--</span>
-            <div class="flex items-center gap-1.5">
-                <i class="fa-solid fa-wifi"></i>
-                <i class="fa-solid fa-battery-full"></i>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- =============================================================== -->
+        <!-- 1. LOGIN SCREEN                                                 -->
+        <!-- =============================================================== -->
+        <div id="admin-login-screen" class="max-w-md mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden my-8">
+            <div class="bg-slate-900 text-white p-6 text-center">
+                <div class="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-user-shield text-2xl"></i></div>
+                <h2 class="font-bold text-xl">تسجيل الدخول</h2>
+                <p class="text-xs text-slate-400 mt-1">حساب الشركة يضيف حسابات المشرفين</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <input type="text" id="login-username" placeholder="اسم المستخدم" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-600">
+                <input type="password" id="login-password" placeholder="كلمة المرور" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-600">
+                <div class="flex justify-end">
+                    <button type="button" onclick="openForgotModal()" class="text-xs font-bold text-indigo-600 hover:underline">
+                        نسيت كلمة المرور؟
+                    </button>
+                </div>
+                <button onclick="handleAdminLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm transition">دخول</button>
             </div>
         </div>
 
-        <!-- STUDENT AUTH SCREEN -->
-        <div id="student-auth-screen" class="flex-1 overflow-y-auto bg-white flex flex-col">
-            <div class="bg-indigo-700 text-white px-6 pt-4 pb-8 rounded-b-[2rem] text-center shadow-md">
-                <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/20">
-                    <i class="fa-solid fa-bus text-2xl text-amber-300"></i>
-                </div>
-                <h2 class="font-extrabold text-lg">بوابة نقل الطلاب</h2>
-                <p class="text-xs text-indigo-200 mt-1">سجّل دخولك برقم الهاتف لحجز مقعدك يومياً</p>
-            </div>
+        <!-- =============================================================== -->
+        <!-- 2. DASHBOARD                                                    -->
+        <!-- =============================================================== -->
+        <div id="admin-dashboard-screen" class="hidden space-y-5">
 
-            <div class="p-5 flex-1 space-y-4">
-                <div id="stu-auth-tabs" class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
-                    <button onclick="switchStudentAuthTab('login')" id="auth-tab-login" class="py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs transition">تسجيل الدخول</button>
-                    <button onclick="switchStudentAuthTab('register')" id="auth-tab-register" class="py-2 rounded-lg text-xs font-bold text-slate-600 transition">إنشاء حساب جديد</button>
+            <!-- Role Banner -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 id="dash-user-title" class="font-bold text-lg text-slate-900"></h2>
+                    <span id="dash-role-badge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800"></span>
                 </div>
-
-                <!-- LOGIN FORM -->
-                <div id="stu-login-form" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف</label>
-                        <input type="tel" id="stu-login-phone" placeholder="010xxxxxxxx" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
-                    </div>
-                    <div>
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="block text-xs font-bold text-slate-700">كلمة المرور</label>
-                            <button type="button" onclick="openStuForgotModal()" class="text-[11px] font-bold text-indigo-600 hover:underline">
-                                نسيت كلمة المرور؟
-                            </button>
-                        </div>
-                        <input type="password" id="stu-login-pass" dir="ltr" oninput="this.value = this.value.replace(/[\u0600-\u06FF\s]/g, '')" placeholder="English / Numbers" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600">
-                    </div>
-                    <button onclick="handleStudentLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-3 rounded-xl shadow-md transition">
-                        دخول إلى التطبيق <i class="fa-solid fa-arrow-left mr-1"></i>
-                    </button>
-                </div>
-
-                <!-- REGISTER FORM -->
-                <div id="stu-register-form" class="hidden space-y-2.5">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم بالكامل</label>
-                        <input type="text" id="stu-reg-name" placeholder="مثال: محمود السيد أحمد" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف</label>
-                            <input type="tel" id="stu-reg-phone" placeholder="010xxxxxxxx" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
-                            <input type="password" id="stu-reg-pass" dir="ltr" oninput="this.value = this.value.replace(/[\u0600-\u06FF\s]/g, '')" placeholder="إنجليزي وأرقام فقط" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">الجامعة</label>
-                            <select id="stu-reg-uni" class="w-full px-2 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold">
-                                <option value="جامعة حورس">جامعة حورس</option>
-                                <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
-                                <option value="جامعة المنصورة">جامعة المنصورة</option>
-                                <option value="جامعة الدلتا">جامعة الدلتا</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">المدينة / القرية</label>
-                            <select id="stu-reg-village" class="w-full px-2 py-2 text-xs border border-slate-300 rounded-xl bg-white font-bold"></select>
-                        </div>
-                    </div>
-                    <button onclick="handleStudentRegister()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-xl shadow-md transition mt-2">
-                        إنشاء الحساب والدخول الآن <i class="fa-solid fa-user-plus mr-1"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- STUDENT LOGGED-IN APP SHELL -->
-        <div id="student-logged-in-shell" class="hidden flex-1 flex flex-col overflow-hidden">
-            <!-- Header -->
-            <div class="bg-indigo-700 text-white px-5 pb-4 pt-2 rounded-b-3xl shadow-md shrink-0">
-                <div class="flex items-center justify-between mb-2">
-                    <div>
-                        <h2 id="student-header-name" class="font-bold text-sm">اسم الطالب</h2>
-                        <p id="student-header-phone" class="text-indigo-200 text-[11px] font-mono">010xxxxxxxx</p>
-                    </div>
-                    <button onclick="logoutStudent()" class="bg-rose-500/90 hover:bg-rose-600 px-3 py-1.5 rounded-xl text-[11px] font-bold text-white transition">
-                        خروج <i class="fa-solid fa-right-from-bracket mr-1"></i>
-                    </button>
-                </div>
-                <div class="flex items-center justify-between text-xs bg-indigo-800/60 px-3 py-1.5 rounded-xl border border-indigo-500/30">
-                    <div class="flex items-center gap-1.5 truncate">
-                        <i class="fa-solid fa-graduation-cap text-amber-300"></i>
-                        <span id="student-header-uni" class="font-semibold"></span>
-                        <span class="text-indigo-400">•</span>
-                        <i class="fa-solid fa-location-dot text-emerald-300"></i>
-                        <span id="student-header-village" class="font-semibold"></span>
-                    </div>
-                    <button onclick="toggleStudentProfileEdit()" class="text-[11px] text-amber-300 underline font-bold shrink-0">تعديل</button>
+                <div id="super-admin-uni-filter-box" class="flex items-center gap-2">
+                    <label class="text-xs font-bold text-slate-600">تصفية الجامعة:</label>
+                    <select id="super-admin-uni-filter" onchange="renderDashboard()" class="text-xs font-bold border border-slate-300 rounded-xl px-3 py-2 bg-slate-50">
+                        <option value="ALL">جميع الجامعات (الكل)</option>
+                        <option value="جامعة حورس">جامعة حورس</option>
+                        <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
+                        <option value="جامعة المنصورة">جامعة المنصورة</option>
+                        <option value="جامعة الدلتا">جامعة الدلتا</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- Body -->
-            <div class="flex-1 overflow-y-auto p-4 pb-20 space-y-3.5">
-                <!-- URGENT BROADCAST ALERT BANNER -->
-                <div id="stu-urgent-broadcast-box" class="hidden bg-rose-600 text-white p-3 rounded-2xl shadow-md border border-rose-400 flex items-start gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <i class="fa-solid fa-bullhorn text-amber-300"></i>
-                    </div>
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-[10px] font-extrabold text-amber-200">تنبيه عاجل من الإدارة</span>
-                            <span id="stu-broadcast-time" class="text-[10px] text-rose-200 font-mono">الآن</span>
-                        </div>
-                        <p id="stu-broadcast-text" class="text-xs font-bold leading-snug mt-0.5"></p>
-                    </div>
+            <!-- Urgent Broadcast Composer -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div class="flex items-center gap-2 text-rose-700 shrink-0">
+                    <i class="fa-solid fa-bullhorn text-lg"></i>
+                    <span class="font-bold text-xs">تنبيه جماعي عاجل للطلاب:</span>
                 </div>
+                <input type="text" id="admin-broadcast-input" placeholder="نص التنبيه العاجل" class="flex-1 text-xs border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-rose-500">
+                <div class="flex gap-2">
+                    <button onclick="sendUrgentBroadcast()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">نشر</button>
+                    <button onclick="clearUrgentBroadcast()" id="btn-clear-broadcast" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs shrink-0">إلغاء</button>
+                </div>
+            </div>
 
-                <!-- Edit Profile Card -->
-                <div id="student-profile-card" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-indigo-100 space-y-3">
-                    <h3 class="font-bold text-sm text-slate-800 border-b pb-2">تعديل الجامعة أو المدينة</h3>
-                    <div class="grid grid-cols-2 gap-2">
-                        <select id="stu-input-uni" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold">
+            <!-- Analytics Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 block">إجمالي المؤكدين</span>
+                    <span id="stat-total-riders" class="text-2xl font-extrabold text-indigo-700">0</span>
+                </div>
+                <div class="bg-amber-50 rounded-2xl p-4 shadow-sm border border-amber-200">
+                    <span class="text-xs font-bold text-amber-900 block">قائمة الانتظار</span>
+                    <span id="stat-waitlist-riders" class="text-2xl font-extrabold text-amber-800">0</span>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 block">طلبات الوصولات</span>
+                    <span id="stat-pending-riders" class="text-2xl font-extrabold text-rose-600">0</span>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                    <span class="text-xs font-bold text-slate-500 block">التقييمات السرية</span>
+                    <span id="stat-ratings-count" class="text-2xl font-extrabold text-amber-500">0</span>
+                </div>
+            </div>
+
+            <!-- Super Admin Finance Banner -->
+            <div id="super-admin-finance-banner" class="bg-gradient-to-l from-slate-900 to-indigo-950 text-white rounded-2xl p-4 shadow-md flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-sm">الملخص المالي والإيرادات (خاص بصاحب الشركة فقط)</h3>
+                    <p class="text-[11px] text-slate-300">من الحجوزات المؤكدة</p>
+                </div>
+                <div class="flex items-center gap-5 text-xs">
+                    <div><span class="text-slate-400 block">كاش</span><strong id="stat-finance-cash" class="text-base text-emerald-400">0 ج.م</strong></div>
+                    <div><span class="text-slate-400 block">إنستاباي</span><strong id="stat-finance-instapay" class="text-base text-purple-300">0 ج.م</strong></div>
+                    <div><span class="text-amber-300 font-bold block">الإجمالي</span><strong id="stat-finance-total" class="text-lg text-amber-300">0 ج.م</strong></div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 flex flex-wrap gap-2">
+                <button onclick="switchTab('waitlist')" id="tab-waitlist" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">قائمة الانتظار (<span id="badge-waitlist">0</span>)</button>
+                <button onclick="switchTab('approvals')" id="tab-approvals" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">مراجعة الوصولات (<span id="badge-pending">0</span>)</button>
+                <button onclick="switchTab('manifest')" id="tab-manifest" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">كشف الركاب والسيرش</button>
+                <button onclick="switchTab('return_buses')" id="tab-return_buses" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">عربيات العودة</button>
+                <button onclick="switchTab('schedules')" id="tab-schedules" class="super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">المدن والمواعيد</button>
+                <button onclick="switchTab('ratings')" id="tab-ratings" class="super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">التقييمات السرية</button>
+                <button onclick="switchTab('supervisors')" id="tab-supervisors" class="super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">إدارة المشرفين</button>
+            </div>
+
+            <!-- TAB 1: WAITLIST -->
+            <div id="sec-waitlist" class="space-y-3">
+                <div id="waitlist-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- TAB 2: PENDING APPROVALS -->
+            <div id="sec-approvals" class="hidden space-y-3">
+                <div id="approvals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- TAB 3: MANIFEST & SEARCH -->
+            <div id="sec-manifest" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-wrap gap-2">
+                    <input type="text" id="manifest-search" oninput="renderManifest()" placeholder="ابحث باسم الطالب أو رقم الهاتف..." class="flex-1 min-w-[200px] text-xs border rounded-xl px-3 py-2">
+                    <select id="manifest-city-filter" onchange="renderManifest()" class="text-xs border rounded-xl px-3 py-2 bg-slate-50 font-bold">
+                        <option value="ALL">جميع المدن</option>
+                    </select>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 border-b text-slate-600">
+                                <th class="py-2.5 px-3">اسم الطالب</th>
+                                <th class="py-2.5 px-3">الهاتف</th>
+                                <th class="py-2.5 px-3">الجامعة / المدينة</th>
+                                <th class="py-2.5 px-3">الرحلة</th>
+                                <th class="py-2.5 px-3">الحساب المالي</th>
+                                <th class="py-2.5 px-3 text-center">الصعود</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manifest-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 4: RETURN BUSES -->
+            <div id="sec-return_buses" class="hidden space-y-4">
+                <div id="return-bus-creator" class="bg-white p-5 rounded-2xl border border-indigo-200 space-y-3">
+                    <h3 class="font-bold text-sm text-indigo-900">إضافة عربية عودة وتحديد الجامعة والاتجاه</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="text" id="new-bus-name" placeholder="اسم العربية / السائق" class="text-xs border rounded-xl px-3 py-2.5">
+                        <select id="new-bus-uni" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold">
                             <option value="جامعة حورس">جامعة حورس</option>
                             <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
                             <option value="جامعة المنصورة">جامعة المنصورة</option>
                             <option value="جامعة الدلتا">جامعة الدلتا</option>
                         </select>
-                        <select id="stu-input-village" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+                        <input type="text" id="new-bus-dir" placeholder="اتجاه الخط" class="text-xs border rounded-xl px-3 py-2.5">
+                        <button onclick="addReturnBus()" class="bg-indigo-600 text-white font-bold text-xs py-2.5 rounded-xl">إضافة العربية</button>
                     </div>
-                    <button onclick="saveStudentProfile()" class="w-full bg-indigo-600 text-white font-bold text-xs py-2.5 rounded-xl">حفظ وتحديث</button>
                 </div>
+                <div id="return-buses-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
 
-                <!-- Tab 1: Schedules -->
-                <div id="stu-content-schedules" class="space-y-3">
-                    <h3 id="stu-schedules-heading" class="font-bold text-xs text-slate-800">المواعيد المتاحة</h3>
-                    <div id="student-schedules-list" class="space-y-3"></div>
-                </div>
-
-                <!-- Tab 2: My Bookings -->
-                <div id="stu-content-mybookings" class="hidden space-y-3">
-                    <h3 class="font-bold text-sm text-slate-800">كل التذاكر وحجوزاتي</h3>
-                    <div id="student-bookings-list" class="space-y-3"></div>
-                </div>
-
-                <!-- Tab 3: Feedback -->
-                <div id="stu-content-feedback" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <h3 class="font-bold text-sm text-slate-800 border-b pb-2">تقييم الرحلة والخدمة</h3>
-                    <div class="flex items-center justify-center gap-2 bg-slate-50 py-2.5 rounded-xl border border-slate-200" id="star-rating-container">
-                        <button type="button" onclick="setRatingStars(1)" class="star-btn text-2xl text-amber-400"><i class="fa-solid fa-star"></i></button>
-                        <button type="button" onclick="setRatingStars(2)" class="star-btn text-2xl text-amber-400"><i class="fa-solid fa-star"></i></button>
-                        <button type="button" onclick="setRatingStars(3)" class="star-btn text-2xl text-amber-400"><i class="fa-solid fa-star"></i></button>
-                        <button type="button" onclick="setRatingStars(4)" class="star-btn text-2xl text-amber-400"><i class="fa-solid fa-star"></i></button>
-                        <button type="button" onclick="setRatingStars(5)" class="star-btn text-2xl text-amber-400"><i class="fa-solid fa-star"></i></button>
+            <!-- TAB 5: CITIES & SCHEDULES -->
+            <div id="sec-schedules" class="hidden space-y-4">
+                <div class="bg-white p-5 rounded-2xl border border-emerald-200 space-y-3">
+                    <h3 class="font-bold text-sm text-emerald-900">1. إضافة مدينة / قرية جديدة</h3>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" id="new-city-name" placeholder="اسم المدينة أو القرية" class="flex-1 text-xs border rounded-xl px-3 py-2.5">
+                        <button onclick="addCity()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl">إضافة المدينة</button>
                     </div>
-                    <textarea id="stu-feedback-note" rows="3" placeholder="اكتب ملاحظاتك أو مقترحاتك..." class="w-full p-2.5 text-xs border border-slate-300 rounded-xl"></textarea>
-                    <button onclick="submitStudentFeedback()" class="w-full bg-indigo-600 text-white font-bold text-xs py-2.5 rounded-xl">إرسال التقييم</button>
+                    <div id="cities-chips" class="flex flex-wrap gap-2 pt-2"></div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-indigo-200 space-y-3">
+                    <h3 class="font-bold text-sm text-indigo-900">2. إضافة ميعاد تحرك باص</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <select id="sch-uni" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold">
+                            <option value="جامعة حورس">جامعة حورس</option>
+                            <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
+                            <option value="جامعة المنصورة">جامعة المنصورة</option>
+                            <option value="جامعة الدلتا">جامعة الدلتا</option>
+                        </select>
+                        <select id="sch-city" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold"></select>
+                        <input type="text" id="sch-pickup" placeholder="نقطة التجمع" class="text-xs border rounded-xl px-3 py-2.5">
+                        <input type="time" id="sch-time" value="07:30" class="text-xs border rounded-xl px-3 py-2.5">
+                        <button onclick="addSchedule()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl">إضافة الميعاد</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                    <h3 class="font-bold text-sm text-slate-900">المواعيد المسجلة حالياً</h3>
+                    <div id="schedules-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                 </div>
             </div>
 
-            <!-- Bottom Navigation -->
-            <nav class="bg-white border-t border-slate-200 px-3 py-2 grid grid-cols-3 gap-1 shrink-0 z-20">
-                <button onclick="switchStudentTab('schedules')" id="stu-tab-schedules" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold">
-                    <i class="fa-solid fa-calendar-check text-base mb-0.5"></i>
-                    <span class="text-[11px]">مواعيد الرحلة</span>
-                </button>
-                <button onclick="switchStudentTab('mybookings')" id="stu-tab-mybookings" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50">
-                    <i class="fa-solid fa-ticket text-base mb-0.5"></i>
-                    <span class="text-[11px] font-bold">كل التذاكر</span>
-                </button>
-                <button onclick="switchStudentTab('feedback')" id="stu-tab-feedback" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50">
-                    <i class="fa-solid fa-star text-base mb-0.5"></i>
-                    <span class="text-[11px] font-bold">التقييمات</span>
-                </button>
-            </nav>
-        </div>
+            <!-- TAB 6: SECRET RATINGS -->
+            <div id="sec-ratings" class="hidden space-y-3">
+                <div id="ratings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
 
-        <!-- Booking Modal -->
-        <div id="student-booking-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-30 flex items-end justify-center p-2">
-            <div class="bg-white w-full rounded-3xl p-5 shadow-2xl space-y-3.5 max-h-[90%] overflow-y-auto">
-                <div class="flex items-center justify-between border-b pb-2">
-                    <div>
-                        <h4 class="font-bold text-base text-slate-900">تأكيد حجز المقعد</h4>
-                        <p id="modal-schedule-subtitle" class="text-xs text-slate-500"></p>
-                    </div>
-                    <button onclick="closeBookingModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+            <!-- TAB 7: SUPERVISORS -->
+            <div id="sec-supervisors" class="hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                <h3 class="font-bold text-base text-slate-900">إضافة وإدارة حسابات المشرفين</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 bg-slate-50 p-4 rounded-xl border">
+                    <input type="text" id="sup-name" placeholder="اسم المشرف" class="text-xs border rounded-xl px-3 py-2 bg-white">
+                    <select id="sup-uni" class="text-xs border rounded-xl px-3 py-2 bg-white font-bold">
+                        <option value="جامعة حورس">جامعة حورس</option>
+                        <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
+                        <option value="جامعة المنصورة">جامعة المنصورة</option>
+                        <option value="جامعة الدلتا">جامعة الدلتا</option>
+                    </select>
+                    <input type="text" id="sup-user" placeholder="اسم المستخدم" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <input type="text" id="sup-pass" placeholder="كلمة المرور" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <input type="tel" id="sup-phone" placeholder="رقم الهاتف" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <button onclick="addSupervisor()" class="bg-indigo-600 text-white font-bold text-xs py-2 rounded-xl">إضافة مشرف</button>
                 </div>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" onclick="selectDirection('going_only')" id="dir-going_only" class="py-2 px-1 rounded-xl border border-slate-300 bg-white text-[11px] font-bold text-slate-700">ذهاب فقط</button>
-                    <button type="button" onclick="selectDirection('return_only')" id="dir-return_only" class="py-2 px-1 rounded-xl border border-slate-300 bg-white text-[11px] font-bold text-slate-700">عودة فقط</button>
-                    <button type="button" onclick="selectDirection('round_trip')" id="dir-round_trip" class="py-2 px-1 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-[11px] font-bold">ذهاب وعودة</button>
-                </div>
-                <div class="flex items-center justify-between bg-sky-50 p-3 rounded-2xl border border-sky-200">
-                    <span class="font-bold text-xs text-slate-800">إضافة مرافق؟</span>
-                    <div class="flex items-center gap-2 bg-white px-2 py-1 rounded-xl border">
-                        <button type="button" onclick="changeCompanionCount(-1)" class="w-6 h-6 rounded bg-slate-100 font-bold text-xs">-</button>
-                        <span id="companion-count-display" class="font-bold text-sm w-4 text-center">0</span>
-                        <button type="button" onclick="changeCompanionCount(1)" class="w-6 h-6 rounded bg-sky-600 text-white font-bold text-xs">+</button>
-                    </div>
-                </div>
-                <input type="text" id="companion-name-input" placeholder="اسم المرافق (اختياري)..." class="hidden w-full px-3 py-2 text-xs border border-sky-200 rounded-xl">
-
-                <!-- Payment Method & Receipt Upload -->
-                <div id="modal-payment-section" class="space-y-2.5 pt-1 border-t border-slate-100">
-                    <label class="block text-xs font-bold text-slate-700">طريقة الدفع وإرفاق صورة الإيصال:</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="selectPaymentMethod('cash_supervisor')" id="pay-cash" class="p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 text-xs font-bold flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-receipt"></i> وصل كاش
-                        </button>
-                        <button type="button" onclick="selectPaymentMethod('instapay')" id="pay-instapay" class="p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-mobile-retro"></i> إنستاباي
-                        </button>
-                    </div>
-
-                    <div id="instapay-info-box" class="hidden p-2.5 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900">
-                        <div class="font-bold mb-1">حول المبلغ على حساب إنستاباي التالي:</div>
-                        <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-purple-200 font-mono font-bold text-sm">
-                            <span>01557873884</span>
-                            <span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded">InstaPay</span>
-                        </div>
-                    </div>
-
-                    <label class="block border-2 border-dashed border-slate-300 rounded-2xl p-3 text-center bg-slate-50 hover:bg-slate-100 transition cursor-pointer">
-                        <input type="file" id="receipt-file-input" accept="image/*" capture="environment" onchange="handleReceiptFileChange(event)" class="hidden">
-                        <div id="upload-placeholder">
-                            <i class="fa-solid fa-camera text-2xl text-indigo-600 mb-1"></i>
-                            <p id="upload-label-text" class="text-xs font-bold text-slate-700">اضغط لتصوير أو رفع صورة وصل الكاش</p>
-                            <p class="text-[10px] text-slate-400">سيتم إرسال الصورة للمشرف للمراجعة</p>
-                        </div>
-                        <div id="upload-preview-box" class="hidden flex items-center justify-between bg-white p-2 rounded-xl border border-emerald-200">
-                            <div class="flex items-center gap-2 text-right">
-                                <img id="receipt-preview-img" src="" class="w-10 h-10 rounded-lg object-cover border">
-                                <div>
-                                    <p class="text-xs font-bold text-emerald-800">تم إرفاق صورة الإيصال</p>
-                                    <p id="receipt-file-name" class="text-[10px] text-slate-500 truncate max-w-[160px]"></p>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
-                        </div>
-                    </label>
-
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">المبلغ المدفوع / المحوّل (ج.م):</label>
-                        <input type="number" id="receipt-paid-amount" placeholder="اكتب المبلغ الذي قمت بتحويله" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
-                    </div>
-                </div>
-
-                <div id="modal-already-paid-notice" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
-                    <span>تم رفع إيصالك مسبقاً — يمكنك الحجز مباشرة الآن بدون رفع الصورة مرة أخرى.</span>
-                </div>
-
-                <button onclick="submitStudentBooking()" id="btn-submit-booking" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm">إرسال الحجز وصورة الإيصال</button>
+                <div id="supervisors-list" class="space-y-2.5"></div>
             </div>
         </div>
+    </main>
 
-        <!-- Forgot Password Modal -->
-        <div id="stu-forgot-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-center justify-center p-4">
-            <div class="bg-white w-full rounded-3xl p-5 shadow-2xl space-y-4">
-                <div class="flex items-center justify-between border-b pb-2.5">
-                    <h4 class="font-bold text-base text-slate-900">استعادة كلمة المرور</h4>
-                    <button onclick="closeStuForgotModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-600 leading-relaxed">أدخل رقم هاتفك المسجل لإرسال طلب استعادة كلمة المرور مباشرة للإدارة مجاناً عبر واتساب أو SMS.</p>
-                <input type="tel" id="stu-fp-phone" placeholder="010xxxxxxxx" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl font-mono">
+    <!-- Change Password Modal -->
+    <div id="change-pass-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h4 class="font-bold text-base text-slate-900">تغيير كلمة المرور وإرسالها</h4>
+                <button onclick="closeChangePassModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-50 p-3 rounded-xl border"><span class="font-bold block" id="cp-sup-name"></span><span class="text-slate-500 font-mono" id="cp-sup-user"></span></div>
+                <input type="tel" id="cp-phone" placeholder="01xxxxxxxxx" class="w-full px-3 py-2 border rounded-xl font-mono">
+                <input type="text" id="cp-new-pass" placeholder="كلمة المرور الجديدة" class="w-full px-3 py-2 border rounded-xl font-mono">
+                <button onclick="saveNewPassword()" class="w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl">حفظ فقط</button>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="sendStuForgotRequest('whatsapp')" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i class="fa-brands fa-whatsapp"></i> واتساب
-                    </button>
-                    <button onclick="sendStuForgotRequest('sms')" class="bg-sky-600 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-comment-sms"></i> SMS
-                    </button>
+                    <button onclick="saveAndSend('whatsapp')" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                    <button onclick="saveAndSend('sms')" class="bg-sky-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5"><i class="fa-solid fa-comment-sms"></i> SMS</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgot-pass-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h4 class="font-bold text-base text-slate-900">استعادة كلمة المرور</h4>
+                <button onclick="closeForgotModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="text" id="fp-identifier" placeholder="اسم المستخدم أو رقم الهاتف..." class="w-full px-3 py-2.5 text-xs border rounded-xl font-mono">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="sendForgotRequest('whatsapp')" class="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs"><i class="fa-brands fa-whatsapp ml-1"></i> واتساب</button>
+                <button onclick="sendForgotRequest('sms')" class="bg-sky-600 text-white font-bold py-2.5 rounded-xl text-xs"><i class="fa-solid fa-comment-sms ml-1"></i> SMS</button>
             </div>
         </div>
     </div>
@@ -328,22 +303,22 @@
         const db = firebase.firestore();
 
         const state = {
-            adminPhone: '01557873884',
-            cities: [],
-            studentsDB: [],
-            currentStudent: null,
-            schedules: [],
+            superAdminPhone: '01557873884',
+            admins: [{ username: 'ahmed', password: '123', role: 'super_admin', name: 'بشمهندس أحمد - الإدارة العليا', university: null, phone: '01557873884', canApproveReceipts: true }],
+            currentAdmin: null,
             bookings: [],
-            modal: { scheduleId: null, direction: 'round_trip', companionCount: 0, paymentMethod: 'cash_supervisor', receiptName: '', receiptDataUrl: '' },
-            ratingStars: 5
+            returnBuses: [],
+            cities: [],
+            schedules: [],
+            ratings: [],
+            editingSupUsername: null
         };
 
-        function showToast(msg, type = 'success') {
-            const c = document.getElementById('toast-container');
+        function showToast(m, t = 'success') {
             const el = document.createElement('div');
-            el.className = `${type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold`;
-            el.textContent = msg;
-            c.appendChild(el);
+            el.className = `${t === 'success' ? 'bg-emerald-600' : 'bg-rose-600'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold`;
+            el.textContent = m;
+            document.getElementById('toast-container').appendChild(el);
             setTimeout(() => el.remove(), 3000);
         }
 
@@ -351,384 +326,394 @@
             return { going_only: 'ذهاب فقط', return_only: 'عودة فقط', round_trip: 'ذهاب وعودة' }[d] || d;
         }
 
-        function syncCityDropdowns() {
-            const html = state.cities.map(c => `<option value="${c}">${c}</option>`).join('');
-            document.getElementById('stu-reg-village').innerHTML = html;
-            document.getElementById('stu-input-village').innerHTML = html;
+        function handleAdminLogin() {
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const acc = state.admins.find(a => a.username === u && a.password === p);
+            if (!acc) return showToast('بيانات الدخول غير صحيحة', 'error');
+            localStorage.setItem('admin_session', JSON.stringify(acc));
+            enterAdminDashboard(acc);
         }
 
-        function switchStudentAuthTab(tab) {
-            document.getElementById('stu-login-form').classList.toggle('hidden', tab !== 'login');
-            document.getElementById('stu-register-form').classList.toggle('hidden', tab !== 'register');
-            document.getElementById('auth-tab-login').className = tab === 'login' ? 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
-            document.getElementById('auth-tab-register').className = tab === 'register' ? 'py-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-xs' : 'py-2 rounded-lg text-xs font-bold text-slate-600';
+        function enterAdminDashboard(acc) {
+            state.currentAdmin = acc;
+            document.getElementById('admin-login-screen').classList.add('hidden');
+            document.getElementById('admin-dashboard-screen').classList.remove('hidden');
+            document.getElementById('btn-logout-header').classList.remove('hidden');
+            document.getElementById('dash-user-title').textContent = acc.name;
+            const isSuper = acc.role === 'super_admin';
+            document.getElementById('dash-role-badge').textContent = isSuper ? 'صاحب الشركة (Super Admin)' : `مشرف (${acc.university})`;
+            document.querySelectorAll('.super-only').forEach(el => el.classList.toggle('hidden', !isSuper));
+            document.getElementById('super-admin-uni-filter-box').classList.toggle('hidden', !isSuper);
+            document.getElementById('super-admin-finance-banner').classList.toggle('hidden', !isSuper);
+            document.getElementById('return-bus-creator').classList.toggle('hidden', !isSuper);
+            renderDashboard();
         }
 
-        function quickStudentLogin(phone, pass) {
-            document.getElementById('stu-login-phone').value = phone;
-            document.getElementById('stu-login-pass').value = pass;
-            handleStudentLogin();
+        function logoutAdmin() {
+            localStorage.removeItem('admin_session');
+            state.currentAdmin = null;
+            document.getElementById('admin-dashboard-screen').classList.add('hidden');
+            document.getElementById('admin-login-screen').classList.remove('hidden');
+            document.getElementById('btn-logout-header').classList.add('hidden');
         }
 
-        function handleStudentLogin() {
-            const p = document.getElementById('stu-login-phone').value.trim();
-            const pw = document.getElementById('stu-login-pass').value.trim();
-            const f = state.studentsDB.find(s => s.phone === p && s.password === pw);
-            if (!f) return showToast('بيانات الدخول غير صحيحة', 'error');
-            state.currentStudent = { ...f };
-            localStorage.setItem('student_session', JSON.stringify(state.currentStudent));
-            enterShell();
-        }
-
-        function handleStudentRegister() {
-            const name = document.getElementById('stu-reg-name').value.trim();
-            const phone = document.getElementById('stu-reg-phone').value.trim();
-            const password = document.getElementById('stu-reg-pass').value.trim();
-            if (!name || !phone || !password) return showToast('أكمل جميع البيانات', 'error');
-            if (/[\u0600-\u06FF]/.test(password)) {
-                return showToast('يجب كتابة كلمة المرور بحروف إنجليزية وأرقام فقط', 'error');
-            }
-            if (state.studentsDB.some(s => s.phone === phone)) {
-                return showToast('رقم الهاتف مسجل بالفعل، يمكنك تسجيل الدخول مباشرة', 'error');
-            }
-            const s = { name, phone, password, university: document.getElementById('stu-reg-uni').value, village: document.getElementById('stu-reg-village').value, hasActiveSemesterSub: false };
-            state.studentsDB.push(s);
-            state.currentStudent = { ...s };
-            localStorage.setItem('student_session', JSON.stringify(state.currentStudent));
-            db.collection('students').doc(phone).set(s).catch(err => console.error(err));
-            enterShell();
-        }
-
-        function logoutStudent() {
-            localStorage.removeItem('student_session');
-            state.currentStudent = null;
-            document.getElementById('student-logged-in-shell').classList.add('hidden');
-            document.getElementById('student-auth-screen').classList.remove('hidden');
-            switchStudentAuthTab('login');
-        }
-
-        function logoutStudent() {
-            localStorage.removeItem('student_session');
-            state.currentStudent = null;
-            document.getElementById('student-logged-in-shell').classList.add('hidden');
-            document.getElementById('student-auth-screen').classList.remove('hidden');
-            applyAccountLockUI();
-        }
-
-        function enterShell() {
-            document.getElementById('student-auth-screen').classList.add('hidden');
-            document.getElementById('student-logged-in-shell').classList.remove('hidden');
-            document.getElementById('student-header-name').textContent = state.currentStudent.name;
-            document.getElementById('student-header-phone').textContent = state.currentStudent.phone;
-            document.getElementById('student-header-uni').textContent = state.currentStudent.university;
-            document.getElementById('student-header-village').textContent = state.currentStudent.village;
-            renderStudentSchedules();
-            renderStudentBookings();
-        }
-
-        function toggleStudentProfileEdit() {
-            syncCityDropdowns();
-            document.getElementById('student-profile-card').classList.toggle('hidden');
-        }
-
-        function saveStudentProfile() {
-            state.currentStudent.university = document.getElementById('stu-input-uni').value;
-            state.currentStudent.village = document.getElementById('stu-input-village').value;
-            localStorage.setItem('student_session', JSON.stringify(state.currentStudent));
-            db.collection('students').doc(state.currentStudent.phone).set(state.currentStudent, { merge: true }).catch(err => console.error(err));
-            document.getElementById('student-profile-card').classList.add('hidden');
-            enterShell();
-            showToast('تم تحديث بياناتك بنجاح');
-        }
-
-        function switchStudentTab(tab) {
-            ['schedules', 'mybookings', 'feedback'].forEach(t => {
-                document.getElementById(`stu-content-${t}`).classList.toggle('hidden', t !== tab);
-                document.getElementById(`stu-tab-${t}`).className = t === tab
-                    ? 'flex flex-col items-center justify-center py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold'
-                    : 'flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50';
+        function switchTab(t) {
+            ['waitlist', 'approvals', 'manifest', 'return_buses', 'schedules', 'ratings', 'supervisors'].forEach(name => {
+                document.getElementById(`sec-${name}`)?.classList.toggle('hidden', name !== t);
+                const btn = document.getElementById(`tab-${name}`);
+                if (btn) {
+                    const isSuperOnly = btn.classList.contains('super-only');
+                    btn.className = `${isSuperOnly ? 'super-only ' : ''}px-3.5 py-2 rounded-xl text-xs font-bold ${name === t ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`;
+                }
             });
         }
 
-        function renderStudentSchedules() {
-            const list = document.getElementById('student-schedules-list');
-            document.getElementById('stu-schedules-heading').textContent = `مواعيد (${state.currentStudent.village} ← ${state.currentStudent.university})`;
-            const filtered = state.schedules.filter(s => s.university === state.currentStudent.university && s.village === state.currentStudent.village);
-            if (!filtered.length) {
-                list.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-xs text-slate-500">لا توجد مواعيد متاحة حالياً لمدينتك.</div>`;
+        function getScopedBookings() {
+            if (!state.currentAdmin) return [];
+            if (state.currentAdmin.role === 'uni_admin') {
+                return state.bookings.filter(b => b.university === state.currentAdmin.university);
+            }
+            const uni = document.getElementById('super-admin-uni-filter').value;
+            return uni === 'ALL' ? state.bookings : state.bookings.filter(b => b.university === uni);
+        }
+
+        function renderDashboard() {
+            if (!state.currentAdmin) return;
+            const scoped = getScopedBookings();
+            const confirmed = scoped.filter(b => !b.status || b.status === 'accepted');
+            const waitlist = scoped.filter(b => b.status === 'waitlist');
+            const pending = scoped.filter(b => b.status === 'pending');
+
+            document.getElementById('stat-total-riders').textContent = confirmed.length;
+            document.getElementById('stat-waitlist-riders').textContent = waitlist.length;
+            document.getElementById('stat-pending-riders').textContent = pending.length;
+            document.getElementById('stat-ratings-count').textContent = state.ratings.length;
+            document.getElementById('badge-waitlist').textContent = waitlist.length;
+            document.getElementById('badge-pending').textContent = pending.length;
+
+            if (state.currentAdmin.role === 'super_admin') {
+                const cashSum = confirmed.filter(b => b.paymentMethod === 'cash_supervisor').reduce((s, b) => s + (Number(b.amount) || 0), 0);
+                const instaSum = confirmed.filter(b => b.paymentMethod === 'instapay').reduce((s, b) => s + (Number(b.amount) || 0), 0);
+                document.getElementById('stat-finance-cash').textContent = `${cashSum} ج.م`;
+                document.getElementById('stat-finance-instapay').textContent = `${instaSum} ج.م`;
+                document.getElementById('stat-finance-total').textContent = `${cashSum + instaSum} ج.م`;
+            }
+
+            renderWaitlist(waitlist);
+            renderApprovals(pending);
+            renderManifest();
+            renderReturnBuses();
+            renderCities();
+            renderSchedules();
+            renderRatings();
+            renderSupervisors();
+        }
+
+        function sendUrgentBroadcast() {
+            const text = document.getElementById('admin-broadcast-input').value.trim();
+            if (!text) return showToast('اكتب نص التنبيه أولاً', 'error');
+            db.collection('settings').doc('broadcast').set({ active: true, text, time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) });
+            document.getElementById('btn-clear-broadcast').classList.remove('hidden');
+            showToast('تم نشر التنبيه العاجل للطلاب 📢');
+        }
+
+        function clearUrgentBroadcast() {
+            db.collection('settings').doc('broadcast').set({ active: false, text: '', time: '' });
+            document.getElementById('admin-broadcast-input').value = '';
+            document.getElementById('btn-clear-broadcast').classList.add('hidden');
+            showToast('تم إلغاء التنبيه');
+        }
+
+        function updateBookingStatus(id, status) {
+            db.collection('bookings').doc(id).update({ status }).catch(err => console.error(err));
+            showToast(status === 'accepted' ? 'تم القبول والتأكيد ✅' : 'تم الرفض', status === 'accepted' ? 'success' : 'error');
+        }
+
+        function approveReceiptWithPayment(id) {
+            const totalDue = Number(document.getElementById(`due-${id}`)?.value || 0);
+            const paidAmount = Number(document.getElementById(`paid-${id}`)?.value || 0);
+            const remainingAmount = Math.max(0, totalDue - paidAmount);
+
+            db.collection('bookings').doc(id).update({
+                status: 'accepted',
+                totalDue,
+                paidAmount,
+                remainingAmount,
+                amount: paidAmount
+            }).catch(err => console.error(err));
+
+            const bk = state.bookings.find(b => b.id === id);
+            if (bk && bk.phone) {
+                db.collection('students').doc(bk.phone).set({
+                    totalDue,
+                    paidAmount,
+                    remainingAmount
+                }, { merge: true }).catch(err => console.error(err));
+            }
+
+            if (remainingAmount > 0) {
+                showToast(`تم القبول وتسجيل دفع (${paidAmount} ج.م) — متبقي عليه (${remainingAmount} ج.م) ⚠️`);
+            } else {
+                showToast(`تم القبول وتسجيل دفع المبلغ بالكامل (${paidAmount} ج.م) ✅`);
+            }
+        }
+        function renderApprovals(list) {
+            const grid = document.getElementById('approvals-grid');
+            const canApprove = state.currentAdmin.role === 'super_admin' || Boolean(state.currentAdmin.canApproveReceipts);
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed text-center text-xs text-slate-500">لا توجد وصولات معلقة للمراجعة.</div>`;
                 return;
             }
-            list.innerHTML = filtered.map(sch => `
-                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="font-extrabold text-base text-slate-900">${sch.time} ص</span>
-                            <p class="text-xs text-slate-600 mt-1"><i class="fa-solid fa-location-crosshairs text-indigo-500 ml-1"></i>نقطة التجمع: <strong>${sch.pickup}</strong></p>
-                        </div>
-                        <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">متاح للحجز</span>
+            grid.innerHTML = list.map(b => `
+                <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <strong class="text-sm">${b.studentName}</strong>
+                        <span class="text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-bold">${b.paymentMethod === 'instapay' ? 'إنستاباي' : 'كاش'}</span>
                     </div>
-                    <button onclick="openBookingModal('${sch.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl">احجز مقعدك الآن</button>
+                    <p class="text-xs text-slate-600">${b.university} • ${b.village}</p>
+                    ${b.receiptDataUrl
+                        ? `<a href="${b.receiptDataUrl}" target="_blank" class="block rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                               <img src="${b.receiptDataUrl}" alt="صورة الإيصال" class="w-full h-44 object-contain">
+                           </a>`
+                        : `<div class="p-3 bg-slate-50 rounded-xl text-center text-[11px] text-slate-400 border border-dashed">لا توجد صورة مرفقة</div>`
+                    }
+                    ${canApprove ? `
+                        <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">المبلغ المطلوب (ج.م)</label>
+                                <input type="number" id="due-${b.id}" value="${b.totalDue || b.paidAmount || 0}" class="w-full px-2.5 py-1.5 border rounded-lg font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">المبلغ المدفوع (ج.م)</label>
+                                <input type="number" id="paid-${b.id}" value="${b.paidAmount || 0}" class="w-full px-2.5 py-1.5 border rounded-lg font-mono">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button onclick="approveReceiptWithPayment('${b.id}')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">قبول وتسجيل الدفع</button>
+                            <button onclick="updateBookingStatus('${b.id}', 'rejected')" class="py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">رفض</button>
+                        </div>
+                    ` : `<p class="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-xl text-center font-bold">مراجعة الوصولات للإدارة العليا</p>`}
                 </div>
             `).join('');
         }
-
-        function openBookingModal(id) {
-            const sch = state.schedules.find(s => s.id === id);
-            state.modal = { scheduleId: id, direction: 'round_trip', companionCount: 0, paymentMethod: 'cash_supervisor', receiptName: '', receiptDataUrl: '' };
-            document.getElementById('modal-schedule-subtitle').textContent = `${sch.village} - ${sch.time} ص`;
-            document.getElementById('companion-count-display').textContent = '0';
-            document.getElementById('companion-name-input').classList.add('hidden');
-            document.getElementById('receipt-file-input').value = '';
-            document.getElementById('receipt-paid-amount').value = '';
-            document.getElementById('upload-placeholder').classList.remove('hidden');
-            document.getElementById('upload-preview-box').classList.add('hidden');
-            selectPaymentMethod('cash_supervisor');
-
-            const hasReceipt = state.currentStudent && (state.currentStudent.hasUploadedReceipt || state.currentStudent.hasActiveSemesterSub);
-            document.getElementById('modal-payment-section').classList.toggle('hidden', Boolean(hasReceipt));
-            document.getElementById('modal-already-paid-notice').classList.toggle('hidden', !hasReceipt);
-            document.getElementById('btn-submit-booking').textContent = hasReceipt ? 'تأكيد الحجز مباشرة' : 'إرسال الحجز وصورة الإيصال';
-
-            document.getElementById('student-booking-modal').classList.remove('hidden');
-        }
-
-        function closeBookingModal() { document.getElementById('student-booking-modal').classList.add('hidden'); }
-
-        function selectPaymentMethod(method) {
-            state.modal.paymentMethod = method;
-            const payCash = document.getElementById('pay-cash');
-            const payInsta = document.getElementById('pay-instapay');
-            const instaBox = document.getElementById('instapay-info-box');
-            const uploadLabel = document.getElementById('upload-label-text');
-            if (method === 'cash_supervisor') {
-                payCash.className = 'p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 text-xs font-bold flex items-center justify-center gap-1.5';
-                payInsta.className = 'p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5';
-                instaBox.classList.add('hidden');
-                uploadLabel.textContent = 'اضغط لتصوير أو رفع صورة وصل الكاش';
-            } else {
-                payInsta.className = 'p-2.5 rounded-xl border-2 border-purple-600 bg-purple-50 text-purple-800 text-xs font-bold flex items-center justify-center gap-1.5';
-                payCash.className = 'p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5';
-                instaBox.classList.remove('hidden');
-                uploadLabel.textContent = 'اضغط لرفع سكرين شوت تحويل إنستاباي';
-            }
-        }
-
-        function handleReceiptFileChange(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            state.modal.receiptName = file.name;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    // ضغط الصورة عشان تتحفظ وتوصل للأدمن في Firebase فوراً بدون أخطاء حجم
-                    const canvas = document.createElement('canvas');
-                    const maxW = 700;
-                    const scale = Math.min(1, maxW / img.width);
-                    canvas.width = img.width * scale;
-                    canvas.height = img.height * scale;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                    const compressed = canvas.toDataURL('image/jpeg', 0.65);
-
-                    state.modal.receiptDataUrl = compressed;
-                    document.getElementById('receipt-preview-img').src = compressed;
-                    document.getElementById('receipt-file-name').textContent = file.name;
-                    document.getElementById('upload-placeholder').classList.add('hidden');
-                    document.getElementById('upload-preview-box').classList.remove('hidden');
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function selectDirection(dir) {
-            state.modal.direction = dir;
-            ['going_only', 'return_only', 'round_trip'].forEach(d => {
-                document.getElementById(`dir-${d}`).className = d === dir
-                    ? 'py-2 px-1 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-[11px] font-bold'
-                    : 'py-2 px-1 rounded-xl border border-slate-300 bg-white text-[11px] font-bold text-slate-700';
-            });
-        }
-
-        function changeCompanionCount(delta) {
-            state.modal.companionCount = Math.max(0, Math.min(5, state.modal.companionCount + delta));
-            document.getElementById('companion-count-display').textContent = state.modal.companionCount;
-            document.getElementById('companion-name-input').classList.toggle('hidden', state.modal.companionCount === 0);
-        }
-
-        function submitStudentBooking() {
-            const hasReceipt = state.currentStudent && (state.currentStudent.hasUploadedReceipt || state.currentStudent.hasActiveSemesterSub);
-            if (!hasReceipt && !state.modal.receiptName) {
-                return showToast('يرجى تصوير أو إرفاق صورة إيصال الدفع أولاً', 'error');
-            }
-            const paidAmountInput = Number(document.getElementById('receipt-paid-amount').value || 0);
-            const sch = state.schedules.find(s => s.id === state.modal.scheduleId);
-            const newBooking = {
-                id: 'bk-' + Date.now(),
-                studentName: state.currentStudent.name,
-                phone: state.currentStudent.phone,
-                university: state.currentStudent.university,
-                village: state.currentStudent.village,
-                pickup: sch.pickup,
-                time: sch.time,
-                direction: state.modal.direction,
-                companions: state.modal.companionCount,
-                companionName: document.getElementById('companion-name-input').value.trim(),
-                paymentMethod: hasReceipt ? 'previously_paid' : state.modal.paymentMethod,
-                receiptName: hasReceipt ? (state.currentStudent.lastReceiptName || 'مرفوع مسبقاً') : state.modal.receiptName,
-                receiptDataUrl: hasReceipt ? '' : state.modal.receiptDataUrl,
-                paidAmount: hasReceipt ? 0 : paidAmountInput,
-                totalDue: hasReceipt ? 0 : paidAmountInput,
-                remainingAmount: 0,
-                status: hasReceipt ? 'accepted' : 'pending',
-                createdAt: Date.now()
-            };
-            if (!hasReceipt) {
-                state.currentStudent.hasUploadedReceipt = true;
-                state.currentStudent.lastReceiptName = state.modal.receiptName;
-                localStorage.setItem('student_session', JSON.stringify(state.currentStudent));
-                db.collection('students').doc(state.currentStudent.phone).set({
-                    hasUploadedReceipt: true,
-                    lastReceiptName: state.modal.receiptName
-                }, { merge: true }).catch(err => console.error(err));
-            }
-            state.bookings.unshift(newBooking);
-            db.collection('bookings').doc(newBooking.id).set(newBooking).catch(err => console.error(err));
-            closeBookingModal();
-            renderStudentBookings();
-            switchStudentTab('mybookings');
-            showToast(hasReceipt ? 'تم تأكيد حجزك مباشرة ✅' : 'تم إرسال الحجز وصورة الإيصال للمراجعة ✅');
-        }
-
-        function renderStudentBookings() {
-            const list = document.getElementById('student-bookings-list');
-            const myBookings = state.bookings.filter(b => !state.currentStudent || b.phone === state.currentStudent.phone);
-            if (!myBookings.length) {
-                list.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-xs text-slate-500">لا توجد تذاكر محجوزة بعد.</div>`;
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد حجوزات مطابقة.</td></tr>`;
                 return;
             }
-            list.innerHTML = myBookings.map(bk => {
-                const statusBadge = bk.status === 'accepted'
-                    ? `<span class="text-[11px] font-extrabold bg-white text-emerald-800 px-2.5 py-0.5 rounded-full">تذكرة مؤكدة ✅</span>`
-                    : (bk.status === 'rejected'
-                        ? `<span class="text-[11px] font-extrabold bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full">مرفوض ❌</span>`
-                        : `<span class="text-[11px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">قيد مراجعة الإيصال ⏳</span>`);
-                const cardClass = bk.status === 'accepted'
-                    ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white'
-                    : (bk.status === 'rejected' ? 'bg-rose-50 border border-rose-200 text-rose-950' : 'bg-white border border-amber-200 text-slate-800');
+            tbody.innerHTML = list.map(b => {
+                const paid = Number(b.paidAmount || b.amount || 0);
+                const rem = Number(b.remainingAmount || 0);
+                const financeBadge = rem > 0
+                    ? `<span class="text-[11px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">دفع ${paid} • متبقي ${rem} ج.م</span>`
+                    : (paid > 0 ? `<span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">دفع ${paid} ج.م (خالص)</span>` : `<span class="text-[11px] text-slate-400">-</span>`);
                 return `
-                <div class="${cardClass} p-4 rounded-3xl shadow-md space-y-2">
-                    <div class="flex justify-between items-center border-b border-black/10 pb-2">
-                        ${statusBadge}
-                        <span class="font-mono font-bold text-sm">${bk.time} ص</span>
-                    </div>
-                    <h4 class="font-extrabold text-sm">${bk.studentName}</h4>
-                    <p class="text-xs opacity-90">${bk.university} • ${bk.village} (${bk.pickup})</p>
-                    <p class="text-xs font-bold">نوع الرحلة: ${getDirectionLabel(bk.direction)} • ${bk.paymentMethod === 'instapay' ? 'إنستاباي' : 'كاش'}</p>
-                    ${bk.companions > 0 ? `<p class="text-[11px] bg-black/10 px-2 py-1 rounded-lg">مرافق (${bk.companions}): ${bk.companionName || 'مرافق يومي'}</p>` : ''}
-                </div>
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-bold">${b.studentName} ${b.companions > 0 ? `<span class="text-sky-600">(+${b.companions} مرافق)</span>` : ''}</td>
+                    <td class="py-2.5 px-3 font-mono">${b.phone}</td>
+                    <td class="py-2.5 px-3">${b.university} • ${b.village}</td>
+                    <td class="py-2.5 px-3">${getDirectionLabel(b.direction)} (${b.time || ''} ص)</td>
+                    <td class="py-2.5 px-3">${financeBadge}</td>
+                    <td class="py-2.5 px-3 text-center"><input type="checkbox" ${b.attended ? 'checked' : ''} onchange="toggleAttendance('${b.id}', ${Boolean(b.attended)})" class="w-4 h-4 accent-indigo-600"></td>
+                </tr>
             `;
             }).join('');
         }
 
-        function setRatingStars(n) {
-            state.ratingStars = n;
-            document.querySelectorAll('#star-rating-container .star-btn').forEach((b, i) => {
-                b.className = `star-btn text-2xl ${i < n ? 'text-amber-400' : 'text-slate-300'}`;
-            });
+        function deleteReturnBus(id) {
+            db.collection('returnBuses').doc(id).delete();
+            showToast('تم حذف العربية');
         }
 
-        function submitStudentFeedback() {
-            const note = document.getElementById('stu-feedback-note').value.trim();
-            const rt = {
-                id: 'rt-' + Date.now(),
-                studentName: state.currentStudent ? state.currentStudent.name : 'طالب',
-                stars: state.ratingStars,
-                note,
-                createdAt: Date.now()
-            };
-            db.collection('ratings').doc(rt.id).set(rt).catch(err => console.error(err));
-            document.getElementById('stu-feedback-note').value = '';
-            showToast('تم إرسال تقييمك للإدارة بنجاح ⭐');
+        function renderReturnBuses() {
+            const grid = document.getElementById('return-buses-grid');
+            if (!state.currentAdmin) return;
+            const buses = state.currentAdmin.role === 'super_admin' ? state.returnBuses : state.returnBuses.filter(b => b.university === state.currentAdmin.university);
+            if (!buses.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed text-center text-xs text-slate-500">لا توجد عربيات عودة مضافة حالياً.</div>`;
+                return;
+            }
+            grid.innerHTML = buses.map(b => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-2">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h4 class="font-bold text-sm">${b.name}</h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">${b.university}</span>
+                            ${state.currentAdmin.role === 'super_admin' ? `<button onclick="deleteReturnBus('${b.id}')" class="text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600">الاتجاه: <strong>${b.direction}</strong></p>
+                </div>
+            `).join('');
+        }
+
+        function renderRatings() {
+            const grid = document.getElementById('ratings-grid');
+            if (!grid) return;
+            if (!state.ratings.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed text-center text-xs text-slate-500">لا توجد تقييمات مرسلة بعد.</div>`;
+                return;
+            }
+            grid.innerHTML = state.ratings.map(r => `
+                <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
+                    <div class="flex justify-between"><strong class="text-xs">${r.studentName || 'طالب'}</strong><span class="text-amber-500 text-xs">${'★'.repeat(r.stars || 5)}</span></div>
+                    <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">${r.note || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        function addSupervisor() {
+            const name = document.getElementById('sup-name').value.trim();
+            const username = document.getElementById('sup-user').value.trim();
+            const password = document.getElementById('sup-pass').value.trim();
+            const phone = document.getElementById('sup-phone').value.trim();
+            if (!name || !username || !password) return showToast('أكمل بيانات المشرف', 'error');
+            if (state.admins.some(a => a.username === username)) return showToast('اسم المستخدم مسجل بالفعل', 'error');
+            const sup = { username, password, role: 'uni_admin', name, university: document.getElementById('sup-uni').value, phone, canApproveReceipts: false };
+            db.collection('admins').doc(username).set(sup);
+            document.getElementById('sup-name').value = '';
+            document.getElementById('sup-user').value = '';
+            document.getElementById('sup-pass').value = '';
+            document.getElementById('sup-phone').value = '';
+            showToast('تم إضافة المشرف بنجاح ✅');
+        }
+
+        function openChangePassModal(username) {
+            const sup = state.admins.find(a => a.username === username);
+            if (!sup) return;
+            state.editingSupUsername = username;
+            document.getElementById('cp-sup-name').textContent = `${sup.name} — ${sup.university}`;
+            document.getElementById('cp-sup-user').textContent = `اسم المستخدم: ${sup.username}`;
+            document.getElementById('cp-phone').value = sup.phone || '';
+            document.getElementById('cp-new-pass').value = sup.password || '';
+            document.getElementById('change-pass-modal').classList.remove('hidden');
+        }
+
+        function closeChangePassModal() {
+            state.editingSupUsername = null;
+            document.getElementById('change-pass-modal').classList.add('hidden');
+        }
+
+        function applyPasswordUpdate() {
+            const sup = state.admins.find(a => a.username === state.editingSupUsername);
+            if (!sup) return null;
+            const newPass = document.getElementById('cp-new-pass').value.trim();
+            const newPhone = document.getElementById('cp-phone').value.trim();
+            if (!newPass) return null;
+            sup.password = newPass;
+            sup.phone = newPhone;
+            db.collection('admins').doc(sup.username).set(sup);
+            return sup;
+        }
+
+        function saveNewPassword() {
+            if (!applyPasswordUpdate()) return showToast('أدخل كلمة المرور الجديدة', 'error');
+            closeChangePassModal();
+            showToast('تم تغيير كلمة المرور بنجاح ✅');
         }
 
         function formatPhoneForWhatsApp(rawPhone) {
             let digits = rawPhone.replace(/\D/g, '');
-            if (digits.startsWith('01') && digits.length === 11) {
-                digits = '2' + digits;
-            }
+            if (digits.startsWith('01') && digits.length === 11) digits = '2' + digits;
             return digits;
         }
 
-        function openStuForgotModal() {
-            document.getElementById('stu-fp-phone').value = document.getElementById('stu-login-phone').value.trim();
-            document.getElementById('stu-forgot-modal').classList.remove('hidden');
+        function saveAndSend(channel) {
+            const sup = applyPasswordUpdate();
+            if (!sup || !sup.phone) return showToast('أدخل رقم الهاتف وكلمة المرور', 'error');
+            const msg = encodeURIComponent(`مرحباً ${sup.name}،\nبيانات دخولك:\nالمستخدم: ${sup.username}\nكلمة المرور الجديدة: ${sup.password}`);
+            if (channel === 'whatsapp') window.open(`https://wa.me/${formatPhoneForWhatsApp(sup.phone)}?text=${msg}`, '_blank');
+            else window.location.href = `sms:${sup.phone}?body=${msg}`;
+            closeChangePassModal();
         }
 
-        function closeStuForgotModal() {
-            document.getElementById('stu-forgot-modal').classList.add('hidden');
+        function openForgotModal() {
+            document.getElementById('fp-identifier').value = document.getElementById('login-username').value.trim();
+            document.getElementById('forgot-pass-modal').classList.remove('hidden');
         }
 
-        function sendStuForgotRequest(channel) {
-            const phone = document.getElementById('stu-fp-phone').value.trim();
-            if (!phone) {
-                return showToast('يرجى كتابة رقم هاتفك المسجل أولاً', 'error');
+        function closeForgotModal() {
+            document.getElementById('forgot-pass-modal').classList.add('hidden');
+        }
+
+        function sendForgotRequest(channel) {
+            const idVal = document.getElementById('fp-identifier').value.trim();
+            if (!idVal) return showToast('اكتب اسم المستخدم أو رقم الهاتف أولاً', 'error');
+            const msg = encodeURIComponent(`مرحباً إدارة النظام، أرغب في استعادة كلمة المرور.\nالبيانات: ${idVal}`);
+            if (channel === 'whatsapp') window.open(`https://wa.me/${formatPhoneForWhatsApp(state.superAdminPhone)}?text=${msg}`, '_blank');
+            else window.location.href = `sms:${state.superAdminPhone}?body=${msg}`;
+            closeForgotModal();
+        }
+
+        function togglePerm(u) {
+            const s = state.admins.find(a => a.username === u);
+            if (s) {
+                s.canApproveReceipts = !s.canApproveReceipts;
+                db.collection('admins').doc(u).set(s);
             }
-            const msg = `مرحباً إدارة النظام،\nأنا طالب وأرغب في استعادة / تغيير كلمة المرور الخاصة بحسابي في تطبيق الطلاب.\nرقم الهاتف المسجل: ${phone}`;
-            const encoded = encodeURIComponent(msg);
-
-            if (channel === 'whatsapp') {
-                const waPhone = formatPhoneForWhatsApp(state.adminPhone);
-                window.open(`https://wa.me/${waPhone}?text=${encoded}`, '_blank');
-                showToast('تم فتح واتساب لإرسال طلب استعادة الباسورد للإدارة 💬');
-            } else if (channel === 'sms') {
-                window.location.href = `sms:${state.adminPhone}?body=${encoded}`;
-                showToast('تم فتح تطبيق الرسائل لإرسال الطلب للإدارة 📲');
-            }
-            closeStuForgotModal();
         }
 
-        setInterval(() => {
-            document.getElementById('live-system-clock').textContent = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        }, 1000);
+        function deleteSup(u) {
+            db.collection('admins').doc(u).delete();
+        }
+
+        function renderSupervisors() {
+            const list = document.getElementById('supervisors-list');
+            const sups = state.admins.filter(a => a.role === 'uni_admin');
+            if (!sups.length) {
+                list.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 border border-dashed rounded-xl">لا يوجد مشرفون مضافون بعد.</div>`;
+                return;
+            }
+            list.innerHTML = sups.map(s => `
+                <div class="p-3 bg-slate-50 border rounded-xl flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="font-bold text-xs block">${s.name} — ${s.university}</span>
+                        <span class="text-[11px] text-slate-500 font-mono">${s.username} / ${s.password} ${s.phone ? '• ' + s.phone : ''}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openChangePassModal('${s.username}')" class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">تغيير الباسورد وإرسال</button>
+                        <button onclick="togglePerm('${s.username}')" class="px-3 py-1 rounded-lg text-xs font-bold border ${s.canApproveReceipts ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}">${s.canApproveReceipts ? 'يوافق على الوصولات: نعم' : 'الوصولات: الإدارة فقط'}</button>
+                        <button onclick="deleteSup('${s.username}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
 
         // Real-time Sync with Firestore
-        db.collection('students').onSnapshot(snap => {
-            state.studentsDB = snap.docs.map(d => d.data());
-        });
-        db.collection('schedules').onSnapshot(snap => {
-            state.schedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            if (state.currentStudent) renderStudentSchedules();
+        db.collection('admins').onSnapshot(snap => {
+            const remoteAdmins = snap.docs.map(d => d.data());
+            if (!remoteAdmins.some(a => a.username === 'ahmed')) {
+                remoteAdmins.unshift({ username: 'ahmed', password: '123', role: 'super_admin', name: 'بشمهندس أحمد - الإدارة العليا', university: null, phone: '01557873884', canApproveReceipts: true });
+            }
+            state.admins = remoteAdmins;
+            if (state.currentAdmin) renderDashboard();
         });
         db.collection('bookings').onSnapshot(snap => {
-            state.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            if (state.currentStudent) renderStudentBookings();
+            state.bookings = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (state.currentAdmin) renderDashboard();
+        });
+        db.collection('returnBuses').onSnapshot(snap => {
+            state.returnBuses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (state.currentAdmin) renderReturnBuses();
         });
         db.collection('cities').onSnapshot(snap => {
             state.cities = snap.docs.map(d => d.data().name).filter(Boolean);
-            syncCityDropdowns();
+            if (state.currentAdmin) renderCities();
         });
-        db.collection('settings').doc('broadcast').onSnapshot(doc => {
-            const data = doc.exists ? doc.data() : null;
-            const box = document.getElementById('stu-urgent-broadcast-box');
-            if (data && data.active && data.text) {
-                box.classList.remove('hidden');
-                document.getElementById('stu-broadcast-text').textContent = data.text;
-                document.getElementById('stu-broadcast-time').textContent = data.time || 'الآن';
-            } else {
-                box.classList.add('hidden');
-            }
+        db.collection('schedules').onSnapshot(snap => {
+            state.schedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (state.currentAdmin) renderSchedules();
+        });
+        db.collection('ratings').onSnapshot(snap => {
+            state.ratings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (state.currentAdmin) renderDashboard();
         });
 
-        syncCityDropdowns();
-        // Auto-restore student session on page refresh
+        // Auto-restore login session on page refresh
         try {
-            const savedStudent = localStorage.getItem('student_session');
-            if (savedStudent) {
-                state.currentStudent = JSON.parse(savedStudent);
-                enterShell();
+            const savedAdmin = localStorage.getItem('admin_session');
+            if (savedAdmin) {
+                enterAdminDashboard(JSON.parse(savedAdmin));
             }
         } catch (e) {
             console.error(e);
