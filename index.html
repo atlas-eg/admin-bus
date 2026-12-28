@@ -90,7 +90,7 @@
                     <i class="fa-solid fa-bullhorn text-lg"></i>
                     <span class="font-bold text-xs">تنبيه جماعي عاجل للطلاب:</span>
                 </div>
-                <input type="text" id="admin-broadcast-input" placeholder="مثال: تحرك باص درين الساعة 7:45 ص بدلاً من 7:30 ص..." class="flex-1 text-xs border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-rose-500">
+                <input type="text" id="admin-broadcast-input" placeholder="نص التنبيه العاجل" class="flex-1 text-xs border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-rose-500">
                 <div class="flex gap-2">
                     <button onclick="sendUrgentBroadcast()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0">نشر</button>
                     <button onclick="clearUrgentBroadcast()" id="btn-clear-broadcast" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs shrink-0">إلغاء</button>
@@ -199,7 +199,7 @@
                 <div class="bg-white p-5 rounded-2xl border border-emerald-200 space-y-3">
                     <h3 class="font-bold text-sm text-emerald-900">1. إضافة مدينة / قرية جديدة</h3>
                     <div class="flex flex-col sm:flex-row gap-2.5">
-                        <input type="text" id="new-city-name" placeholder="اسم المدينة أو القرية (مثال: درين، بهلا، نبروه...)" class="flex-1 text-xs border rounded-xl px-3 py-2.5">
+                        <input type="text" id="new-city-name" placeholder="اسم المدينة أو القرية" class="flex-1 text-xs border rounded-xl px-3 py-2.5">
                         <button onclick="addCity()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl">إضافة المدينة</button>
                     </div>
                     <div id="cities-chips" class="flex flex-wrap gap-2 pt-2"></div>
@@ -215,7 +215,7 @@
                             <option value="جامعة الدلتا">جامعة الدلتا</option>
                         </select>
                         <select id="sch-city" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold"></select>
-                        <input type="text" id="sch-pickup" placeholder="نقطة التجمع (مثال: المسجد الكبير)" class="text-xs border rounded-xl px-3 py-2.5">
+                        <input type="text" id="sch-pickup" placeholder="نقطة التجمع" class="text-xs border rounded-xl px-3 py-2.5">
                         <input type="time" id="sch-time" value="07:30" class="text-xs border rounded-xl px-3 py-2.5">
                         <button onclick="addSchedule()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded-xl">إضافة الميعاد</button>
                     </div>
