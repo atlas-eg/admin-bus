@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة والمشرفين | منظومة نقل الطلاب</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Firebase SDKs (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 text-white px-5 py-3.5 shadow-md flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2 rounded-xl"><i class="fa-solid fa-shield-halved text-lg"></i></div>
+            <div>
+                <h1 class="font-bold text-base">تطبيق الإدارة والمشرفين</h1>
+                <p class="text-[11px] text-slate-400">إدارة الرحلات والمشرفين وتوجيه عربيات العودة</p>
+            </div>
+        </div>
+        <button id="btn-logout-header" onclick="logoutAdmin()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold">خروج</button>
+    </header>
+
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+        <!-- LOGIN SCREEN -->
+        <div id="admin-login-screen" class="max-w-md mx-auto bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden my-8">
+            <div class="bg-slate-900 text-white p-6 text-center">
+                <div class="w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-user-shield text-2xl"></i></div>
+                <h2 class="font-bold text-xl">تسجيل الدخول</h2>
+                <p class="text-xs text-slate-400 mt-1">حساب الشركة يضيف حسابات المشرفين</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <input type="text" id="login-username" placeholder="اسم المستخدم" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm">
+                <input type="password" id="login-password" placeholder="كلمة المرور" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm">
+                <div class="flex justify-end">
+                    <button type="button" onclick="openForgotModal()" class="text-xs font-bold text-indigo-600 hover:underline">
+                        نسيت كلمة المرور؟
+                    </button>
+                </div>
+                <button onclick="handleAdminLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm">دخول</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="admin-dashboard-screen" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 id="dash-user-title" class="font-bold text-lg text-slate-900"></h2>
+                    <span id="dash-role-badge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800"></span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="switchTab('return_buses')" id="tab-return_buses" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">عربيات العودة</button>
+                    <button onclick="switchTab('supervisors')" id="tab-supervisors" class="super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">إدارة المشرفين</button>
+                </div>
+            </div>
+
+            <!-- Return Buses Section -->
+            <div id="sec-return_buses" class="space-y-4">
+                <div id="return-bus-creator" class="bg-white p-5 rounded-2xl border border-indigo-200 space-y-3">
+                    <h3 class="font-bold text-sm text-indigo-900">إضافة عربية عودة وتحديد الجامعة والاتجاه</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="text" id="new-bus-name" placeholder="مثال: عربية أشرف" class="text-xs border rounded-xl px-3 py-2.5">
+                        <select id="new-bus-uni" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold">
+                            <option value="جامعة حورس">جامعة حورس</option>
+                            <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
+                            <option value="جامعة المنصورة">جامعة المنصورة</option>
+                            <option value="جامعة الدلتا">جامعة الدلتا</option>
+                        </select>
+                        <input type="text" id="new-bus-dir" placeholder="خط درين وبهلا" class="text-xs border rounded-xl px-3 py-2.5">
+                        <button onclick="addReturnBus()" class="bg-indigo-600 text-white font-bold text-xs py-2.5 rounded-xl">إضافة العربية</button>
+                    </div>
+                </div>
+                <div id="return-buses-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Supervisors Management Section (Super Admin Only) -->
+            <div id="sec-supervisors" class="hidden bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                <h3 class="font-bold text-base text-slate-900">إضافة وإدارة حسابات المشرفين</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 bg-slate-50 p-4 rounded-xl border">
+                    <input type="text" id="sup-name" placeholder="اسم المشرف" class="text-xs border rounded-xl px-3 py-2 bg-white">
+                    <select id="sup-uni" class="text-xs border rounded-xl px-3 py-2 bg-white font-bold">
+                        <option value="جامعة حورس">جامعة حورس</option>
+                        <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
+                        <option value="جامعة المنصورة">جامعة المنصورة</option>
+                        <option value="جامعة الدلتا">جامعة الدلتا</option>
+                    </select>
+                    <input type="text" id="sup-user" placeholder="اسم المستخدم" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <input type="text" id="sup-pass" placeholder="كلمة المرور" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <input type="tel" id="sup-phone" placeholder="رقم الهاتف (01xxxxxxxxx)" class="text-xs border rounded-xl px-3 py-2 bg-white font-mono">
+                    <button onclick="addSupervisor()" class="bg-indigo-600 text-white font-bold text-xs py-2 rounded-xl">إضافة مشرف</button>
+                </div>
+                <div id="supervisors-list" class="space-y-2.5"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Change Password & Send Modal -->
+    <div id="change-pass-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h4 class="font-bold text-base text-slate-900">تغيير كلمة المرور وإرسالها</h4>
+                <button onclick="closeChangePassModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <span class="font-bold text-slate-800 block" id="cp-sup-name"></span>
+                    <span class="text-slate-500 font-mono" id="cp-sup-user"></span>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">رقم هاتف المشرف</label>
+                    <input type="tel" id="cp-phone" placeholder="01xxxxxxxxx" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">كلمة المرور الجديدة</label>
+                    <input type="text" id="cp-new-pass" placeholder="أدخل كلمة المرور الجديدة" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
+                </div>
+                <button onclick="saveNewPassword()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl transition">
+                    حفظ فقط
+                </button>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="saveAndSend('whatsapp')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> حفظ وإرسال واتساب
+                    </button>
+                    <button onclick="saveAndSend('sms')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-comment-sms text-sm"></i> حفظ وإرسال SMS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Forgot Password Request Modal -->
+    <div id="forgot-pass-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h4 class="font-bold text-base text-slate-900">استعادة كلمة المرور</h4>
+                <button onclick="closeForgotModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                أدخل اسم المستخدم أو رقم هاتفك المسجل لإرسال طلب تغيير كلمة المرور مباشرة إلى الإدارة العليا (مجاناً عبر واتساب أو SMS).
+            </p>
+            <input type="text" id="fp-identifier" placeholder="اسم المستخدم أو رقم الهاتف..." class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-indigo-600">
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="sendForgotRequest('whatsapp')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> طلب عبر واتساب
+                </button>
+                <button onclick="sendForgotRequest('sms')" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-comment-sms text-sm"></i> طلب عبر SMS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBbMYINpbU_ZhV5UzyyPF9BK_wSxqJJYAM",
+            authDomain: "student-bus-31b2a.firebaseapp.com",
+            projectId: "student-bus-31b2a",
+            storageBucket: "student-bus-31b2a.firebasestorage.app",
+            messagingSenderId: "761007041697",
+            appId: "1:761007041697:web:13a304aaf1e0e5ba5454e0"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const state = {
+            superAdminPhone: '01557873884',
+            admins: [
+                { username: 'ahmed', password: '123', role: 'super_admin', name: 'بشمهندس أحمد - الإدارة العليا', university: null, phone: '01557873884', canApproveReceipts: true }
+            ],
+            currentAdmin: null,
+            returnBuses: [],
+            editingSupUsername: null
+        };
+
+        function showToast(m, t = 'success') {
+            const el = document.createElement('div');
+            el.className = `${t === 'success' ? 'bg-emerald-600' : 'bg-rose-600'} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-bold`;
+            el.textContent = m;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function handleAdminLogin() {
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+            const acc = state.admins.find(a => a.username === u && a.password === p);
+            if (!acc) return showToast('بيانات الدخول غير صحيحة', 'error');
+            state.currentAdmin = acc;
+            document.getElementById('admin-login-screen').classList.add('hidden');
+            document.getElementById('admin-dashboard-screen').classList.remove('hidden');
+            document.getElementById('btn-logout-header').classList.remove('hidden');
+            document.getElementById('dash-user-title').textContent = acc.name;
+            document.getElementById('dash-role-badge').textContent = acc.role === 'super_admin' ? 'صاحب الشركة (Super Admin)' : `مشرف (${acc.university})`;
+            document.querySelectorAll('.super-only').forEach(el => el.classList.toggle('hidden', acc.role !== 'super_admin'));
+            document.getElementById('return-bus-creator').classList.toggle('hidden', acc.role !== 'super_admin');
+            renderReturnBuses();
+            renderSupervisors();
+        }
+
+        function logoutAdmin() {
+            state.currentAdmin = null;
+            document.getElementById('admin-dashboard-screen').classList.add('hidden');
+            document.getElementById('admin-login-screen').classList.remove('hidden');
+            document.getElementById('btn-logout-header').classList.add('hidden');
+        }
+
+        function switchTab(t) {
+            document.getElementById('sec-return_buses').classList.toggle('hidden', t !== 'return_buses');
+            document.getElementById('sec-supervisors').classList.toggle('hidden', t !== 'supervisors');
+            document.getElementById('tab-return_buses').className = t === 'return_buses' ? 'px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white' : 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+            document.getElementById('tab-supervisors').className = t === 'supervisors' ? 'super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white' : 'super-only px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+        }
+
+        function addReturnBus() {
+            const name = document.getElementById('new-bus-name').value.trim();
+            const dir = document.getElementById('new-bus-dir').value.trim();
+            if (!name || !dir) return showToast('أدخل اسم العربية والاتجاه', 'error');
+            const bus = { id: 'b' + Date.now(), name, university: document.getElementById('new-bus-uni').value, direction: dir, riders: [] };
+            state.returnBuses.unshift(bus);
+            db.collection('returnBuses').doc(bus.id).set(bus).catch(err => console.error(err));
+            document.getElementById('new-bus-name').value = '';
+            document.getElementById('new-bus-dir').value = '';
+            renderReturnBuses();
+            showToast('تم إضافة العربية بنجاح');
+        }
+
+        function renderReturnBuses() {
+            const grid = document.getElementById('return-buses-grid');
+            if (!state.currentAdmin) return;
+            const buses = state.currentAdmin.role === 'super_admin'
+                ? state.returnBuses
+                : state.returnBuses.filter(b => b.university === state.currentAdmin.university);
+            if (!buses.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed border-slate-300 text-center text-xs text-slate-500">لا توجد عربيات عودة مضافة حالياً.</div>`;
+                return;
+            }
+            grid.innerHTML = buses.map(b => `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-2">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h4 class="font-bold text-sm">${b.name}</h4>
+                        <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">${b.university}</span>
+                    </div>
+                    <p class="text-xs text-slate-600">الاتجاه: <strong>${b.direction}</strong></p>
+                    <p class="text-xs font-bold text-indigo-700">إجمالي الركاب: ${b.riders.length}</p>
+                </div>
+            `).join('');
+        }
+
+        function addSupervisor() {
+            const name = document.getElementById('sup-name').value.trim();
+            const username = document.getElementById('sup-user').value.trim();
+            const password = document.getElementById('sup-pass').value.trim();
+            const phone = document.getElementById('sup-phone').value.trim();
+            if (!name || !username || !password) return showToast('أكمل بيانات المشرف', 'error');
+            if (state.admins.some(a => a.username === username)) return showToast('اسم المستخدم مسجل بالفعل', 'error');
+            const sup = { username, password, role: 'uni_admin', name, university: document.getElementById('sup-uni').value, phone, canApproveReceipts: false };
+            state.admins.push(sup);
+            db.collection('admins').doc(username).set(sup).catch(err => console.error(err));
+            document.getElementById('sup-name').value = '';
+            document.getElementById('sup-user').value = '';
+            document.getElementById('sup-pass').value = '';
+            document.getElementById('sup-phone').value = '';
+            renderSupervisors();
+            showToast('تم إضافة المشرف بنجاح ✅');
+        }
+
+        function openChangePassModal(username) {
+            const sup = state.admins.find(a => a.username === username);
+            if (!sup) return;
+            state.editingSupUsername = username;
+            document.getElementById('cp-sup-name').textContent = `${sup.name} — ${sup.university}`;
+            document.getElementById('cp-sup-user').textContent = `اسم المستخدم: ${sup.username}`;
+            document.getElementById('cp-phone').value = sup.phone || '';
+            document.getElementById('cp-new-pass').value = sup.password || '';
+            document.getElementById('change-pass-modal').classList.remove('hidden');
+        }
+
+        function closeChangePassModal() {
+            state.editingSupUsername = null;
+            document.getElementById('change-pass-modal').classList.add('hidden');
+        }
+
+        function applyPasswordUpdate() {
+            const sup = state.admins.find(a => a.username === state.editingSupUsername);
+            if (!sup) return null;
+            const newPass = document.getElementById('cp-new-pass').value.trim();
+            const newPhone = document.getElementById('cp-phone').value.trim();
+            if (!newPass) {
+                showToast('أدخل كلمة المرور الجديدة', 'error');
+                return null;
+            }
+            sup.password = newPass;
+            sup.phone = newPhone;
+            db.collection('admins').doc(sup.username).set(sup).catch(err => console.error(err));
+            renderSupervisors();
+            return sup;
+        }
+
+        function saveNewPassword() {
+            const sup = applyPasswordUpdate();
+            if (!sup) return;
+            closeChangePassModal();
+            showToast('تم تغيير كلمة المرور بنجاح ✅');
+        }
+
+        function formatPhoneForWhatsApp(rawPhone) {
+            let digits = rawPhone.replace(/\D/g, '');
+            if (digits.startsWith('01') && digits.length === 11) {
+                digits = '2' + digits;
+            }
+            return digits;
+        }
+
+        function saveAndSend(channel) {
+            const sup = applyPasswordUpdate();
+            if (!sup) return;
+            if (!sup.phone) {
+                return showToast('يرجى إدخال رقم هاتف المشرف أولاً للإرسال', 'error');
+            }
+            const msg = `مرحباً ${sup.name}،\nتم تحديث بيانات الدخول الخاصة بك في تطبيق الإدارة (${sup.university}):\nاسم المستخدم: ${sup.username}\nكلمة المرور الجديدة: ${sup.password}`;
+            const encodedMsg = encodeURIComponent(msg);
+
+            if (channel === 'whatsapp') {
+                const waPhone = formatPhoneForWhatsApp(sup.phone);
+                window.open(`https://wa.me/${waPhone}?text=${encodedMsg}`, '_blank');
+                showToast('تم الحفظ وفتح واتساب للإرسال 💬');
+            } else if (channel === 'sms') {
+                window.location.href = `sms:${sup.phone}?body=${encodedMsg}`;
+                showToast('تم الحفظ وفتح تطبيق الرسائل SMS 📲');
+            }
+            closeChangePassModal();
+        }
+
+        function openForgotModal() {
+            document.getElementById('fp-identifier').value = document.getElementById('login-username').value.trim();
+            document.getElementById('forgot-pass-modal').classList.remove('hidden');
+        }
+
+        function closeForgotModal() {
+            document.getElementById('forgot-pass-modal').classList.add('hidden');
+        }
+
+        function sendForgotRequest(channel) {
+            const idVal = document.getElementById('fp-identifier').value.trim();
+            if (!idVal) {
+                return showToast('يرجى كتابة اسم المستخدم أو رقم الهاتف أولاً', 'error');
+            }
+            const msg = `مرحباً إدارة النظام،\nأرغب في استعادة / تغيير كلمة المرور الخاصة بحسابي في تطبيق المشرفين.\nالبيانات: ${idVal}`;
+            const encoded = encodeURIComponent(msg);
+
+            if (channel === 'whatsapp') {
+                const waPhone = formatPhoneForWhatsApp(state.superAdminPhone);
+                window.open(`https://wa.me/${waPhone}?text=${encoded}`, '_blank');
+                showToast('تم فتح واتساب لإرسال طلب استعادة الباسورد للإدارة 💬');
+            } else if (channel === 'sms') {
+                window.location.href = `sms:${state.superAdminPhone}?body=${encoded}`;
+                showToast('تم فتح تطبيق الرسائل لإرسال الطلب للإدارة 📲');
+            }
+            closeForgotModal();
+        }
+
+        function togglePerm(u) {
+            const s = state.admins.find(a => a.username === u);
+            if (s) {
+                s.canApproveReceipts = !s.canApproveReceipts;
+                db.collection('admins').doc(u).set(s).catch(err => console.error(err));
+            }
+            renderSupervisors();
+        }
+
+        function deleteSup(u) {
+            state.admins = state.admins.filter(a => a.username !== u);
+            db.collection('admins').doc(u).delete().catch(err => console.error(err));
+            renderSupervisors();
+        }
+
+        // Real-time Sync with Firestore
+        db.collection('admins').onSnapshot(snap => {
+            const remoteAdmins = snap.docs.map(d => d.data());
+            const hasSuper = remoteAdmins.some(a => a.username === 'ahmed');
+            if (!hasSuper) {
+                remoteAdmins.unshift({ username: 'ahmed', password: '123', role: 'super_admin', name: 'بشمهندس أحمد - الإدارة العليا', university: null, phone: '01557873884', canApproveReceipts: true });
+            }
+            state.admins = remoteAdmins;
+            if (state.currentAdmin) renderSupervisors();
+        });
+        db.collection('returnBuses').onSnapshot(snap => {
+            state.returnBuses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            if (state.currentAdmin) renderReturnBuses();
+        });
+
+        function renderSupervisors() {
+            const list = document.getElementById('supervisors-list');
+            const sups = state.admins.filter(a => a.role === 'uni_admin');
+            if (!sups.length) {
+                list.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 border border-dashed rounded-xl">لا يوجد مشرفون مضافون بعد.</div>`;
+                return;
+            }
+            list.innerHTML = sups.map(s => `
+                <div class="p-3 bg-slate-50 border rounded-xl flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="font-bold text-xs block">${s.name} — ${s.university}</span>
+                        <span class="text-[11px] text-slate-500 font-mono">${s.username} / ${s.password} ${s.phone ? '• ' + s.phone : ''}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openChangePassModal('${s.username}')" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">
+                            <i class="fa-solid fa-key ml-1"></i>تغيير الباسورد وإرسال
+                        </button>
+                        <button onclick="togglePerm('${s.username}')" class="px-3 py-1 rounded-lg text-xs font-bold border ${s.canApproveReceipts ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700'}">
+                            ${s.canApproveReceipts ? 'يوافق على الوصولات: نعم' : 'الوصولات: الإدارة فقط'}
+                        </button>
+                        <button onclick="deleteSup('${s.username}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">حذف</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
