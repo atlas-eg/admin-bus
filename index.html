@@ -180,14 +180,14 @@
                 <div id="return-bus-creator" class="bg-white p-5 rounded-2xl border border-indigo-200 space-y-3">
                     <h3 class="font-bold text-sm text-indigo-900">إضافة عربية عودة وتحديد الجامعة والاتجاه</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <input type="text" id="new-bus-name" placeholder="مثال: عربية أشرف" class="text-xs border rounded-xl px-3 py-2.5">
+                        <input type="text" id="new-bus-name" placeholder="اسم العربية / السائق" class="text-xs border rounded-xl px-3 py-2.5">
                         <select id="new-bus-uni" class="text-xs border rounded-xl px-3 py-2.5 bg-white font-bold">
                             <option value="جامعة حورس">جامعة حورس</option>
                             <option value="جامعة المنصورة الجديدة">جامعة المنصورة الجديدة</option>
                             <option value="جامعة المنصورة">جامعة المنصورة</option>
                             <option value="جامعة الدلتا">جامعة الدلتا</option>
                         </select>
-                        <input type="text" id="new-bus-dir" placeholder="خط درين وبهلا" class="text-xs border rounded-xl px-3 py-2.5">
+                        <input type="text" id="new-bus-dir" placeholder="اتجاه الخط" class="text-xs border rounded-xl px-3 py-2.5">
                         <button onclick="addReturnBus()" class="bg-indigo-600 text-white font-bold text-xs py-2.5 rounded-xl">إضافة العربية</button>
                     </div>
                 </div>
@@ -330,6 +330,11 @@
             const p = document.getElementById('login-password').value.trim();
             const acc = state.admins.find(a => a.username === u && a.password === p);
             if (!acc) return showToast('بيانات الدخول غير صحيحة', 'error');
+            localStorage.setItem('admin_session', JSON.stringify(acc));
+            enterAdminDashboard(acc);
+        }
+
+        function enterAdminDashboard(acc) {
             state.currentAdmin = acc;
             document.getElementById('admin-login-screen').classList.add('hidden');
             document.getElementById('admin-dashboard-screen').classList.remove('hidden');
@@ -345,6 +350,7 @@
         }
 
         function logoutAdmin() {
+            localStorage.removeItem('admin_session');
             state.currentAdmin = null;
             document.getElementById('admin-dashboard-screen').classList.add('hidden');
             document.getElementById('admin-login-screen').classList.remove('hidden');
@@ -756,6 +762,16 @@
             state.ratings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             if (state.currentAdmin) renderDashboard();
         });
+
+        // Auto-restore login session on page refresh
+        try {
+            const savedAdmin = localStorage.getItem('admin_session');
+            if (savedAdmin) {
+                enterAdminDashboard(JSON.parse(savedAdmin));
+            }
+        } catch (e) {
+            console.error(e);
+        }
     </script>
 </body>
 </html>
