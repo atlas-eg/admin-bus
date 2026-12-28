@@ -497,6 +497,43 @@
                 </div>
             `).join('');
         }
+
+        function renderWaitlist(list) {
+            const grid = document.getElementById('waitlist-grid');
+            if (!grid) return;
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-6 rounded-2xl border border-dashed text-center text-xs text-slate-500">لا يوجد طلاب في قائمة الانتظار حالياً.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(b => `
+                <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm space-y-2">
+                    <div class="flex justify-between items-center">
+                        <strong class="text-sm">${b.studentName}</strong>
+                        <span class="text-[11px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">انتظار</span>
+                    </div>
+                    <p class="text-xs text-slate-600">${b.university} • ${b.village} (${b.time || ''} ص)</p>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button onclick="updateBookingStatus('${b.id}', 'accepted')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">تسكين في الباص</button>
+                        <button onclick="updateBookingStatus('${b.id}', 'rejected')" class="py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">اعتذار</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderManifest() {
+            const tbody = document.getElementById('manifest-tbody');
+            if (!tbody) return;
+            const q = (document.getElementById('manifest-search')?.value || '').trim().toLowerCase();
+            const cityFilter = document.getElementById('manifest-city-filter')?.value || 'ALL';
+            let list = getScopedBookings().filter(b => !b.status || b.status === 'accepted');
+            if (cityFilter !== 'ALL') list = list.filter(b => b.village === cityFilter);
+            if (q) {
+                list = list.filter(b =>
+                    (b.studentName || '').toLowerCase().includes(q) ||
+                    (b.phone || '').includes(q) ||
+                    (b.village || '').toLowerCase().includes(q)
+                );
+            }
             if (!list.length) {
                 tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">لا توجد حجوزات مطابقة.</td></tr>`;
                 return;
@@ -518,6 +555,21 @@
                 </tr>
             `;
             }).join('');
+        }
+
+        function toggleAttendance(id, current) {
+            db.collection('bookings').doc(id).update({ attended: !current }).catch(err => console.error(err));
+        }
+
+        function addReturnBus() {
+            const name = document.getElementById('new-bus-name').value.trim();
+            const university = document.getElementById('new-bus-uni').value;
+            const direction = document.getElementById('new-bus-dir').value.trim();
+            if (!name || !direction) return showToast('أكمل اسم العربية والاتجاه', 'error');
+            db.collection('returnBuses').add({ name, university, direction, createdAt: Date.now() });
+            document.getElementById('new-bus-name').value = '';
+            document.getElementById('new-bus-dir').value = '';
+            showToast('تم إضافة عربية العودة ✅');
         }
 
         function deleteReturnBus(id) {
